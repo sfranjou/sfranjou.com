@@ -3,14 +3,18 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="A browser editor for the Valeton GP-50. Build a signal chain, edit presets and manage tone captures.">
-<title>Editor · Peppercorn</title><link rel="stylesheet" href="../site.css"><link rel="stylesheet" href="editor.css"><script type="module" src="editor.mjs"></script>
+<title>Editor · Peppercorn</title>
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="editor.css">
+<link rel="preload" href="../gp50/catalog.json" as="fetch" crossorigin>
+<script type="module" src="editor.mjs"></script>
 </head>
 <body class="instrument">
 <a class="skip" href="#workspace">Skip to editor</a>
 <header class="masthead"><a class="site-brand" href="../">Peppercorn</a>
 <nav aria-label="Main"><a href="#workspace">Editor</a><a href="#library">Captures</a><a href="#help">Guide</a>
 </nav>
-<div class="connection"><span id="connection-state">Offline</span><button id="connect" class="primary">Connect pedal</button><button id="disconnect" hidden>Disconnect</button>
+<div class="connection"><span id="connection-state">Offline</span><button id="connect" class="primary" disabled>Connect pedal</button><button id="disconnect" hidden>Disconnect</button>
 </div>
 </header>
 <main>

@@ -27,16 +27,16 @@
 
   <section class="panel">
     <h2>1. Release</h2>
-    <select id="release" aria-label="Release"></select>
+    <select id="release" aria-label="Release" disabled></select>
     <ul id="notes"></ul>
   </section>
 
   <section id="stock-firmware" class="panel">
     <h2>2. Your stock firmware</h2>
     <ul><li>Download the <a href="https://www.valeton.net/wpfd_file/gp-50-firmware-v1-1-0-zip%EF%BC%88compatible-with-computer-software-v2-1-0-and-mobile-software-v2-1-0%EF%BC%89/">official GP-50 <strong>V1.1.0</strong> firmware from Valeton</a> and extract the <code>.bin</code> file.</li></ul>
-    <button class="file-pad" id="drop" type="button">Drop <code>Valeton GP-50 V1.1.0.bin</code> here, or click to choose it</button>
+    <button class="file-pad" id="drop" type="button" disabled>Drop <code>Valeton GP-50 V1.1.0.bin</code> here, or click to choose it</button>
     <input id="file" type="file" accept=".bin" hidden>
-    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <p id="status" class="status" role="status" aria-live="polite">Loading releases…</p>
     <button id="save" class="primary" disabled>Download modified firmware</button>
     <p id="download-privacy" class="fine" hidden>Downloading sends the release version to Supabase to count download attempts. Your firmware file stays on your computer. See the <a href="https://sfranjou.com/privacy.html">site privacy notice</a>.</p>
   </section>
@@ -62,8 +62,6 @@
   </section>
 </main>
 <script type="module">
-import {patchFirmware} from './patcher.mjs';
-
 const $ = id => document.getElementById(id);
 const status = (text, cls = '') => { $('status').textContent = text; $('status').className = 'status ' + cls; };
 const countDownloads = location.origin === 'https://sfranjou.com';
@@ -71,9 +69,13 @@ $('download-privacy').hidden = !countDownloads;
 let releases = [], built = null;
 
 async function load() {
-  releases = (await (await fetch('releases.json')).json()).releases;
+  const response = await fetch('releases.json');
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  ({releases} = await response.json());
+  if (!releases.length) throw new Error('No releases are available.');
   $('release').innerHTML = releases.map((r, i) => `<option value="${i}">${r.version}: ${r.title}</option>`).join('');
   showNotes();
+  $('release').disabled = $('drop').disabled = false;
 }
 function showNotes() {
   const r = releases[$('release').value];
@@ -81,22 +83,37 @@ function showNotes() {
   built = null; $('save').disabled = true; status('');
 }
 async function build(file) {
+  if ($('drop').disabled) return;
+  $('release').disabled = $('drop').disabled = true;
   built = null; $('save').disabled = true;
+  status('Preparing firmware…');
   try {
     const release = releases[$('release').value];
-    const patch = await (await fetch(release.patch)).json();
-    const image = await patchFirmware(new Uint8Array(await file.arrayBuffer()), patch, s => status(s + '…'));
+    const [{patchFirmware}, response, bytes] = await Promise.all([
+      import('./patcher.mjs'),
+      fetch(release.patch),
+      file.arrayBuffer(),
+    ]);
+    if (!response.ok) throw new Error(`Could not load the patch: HTTP ${response.status}`);
+    const patch = await response.json();
+    const image = await patchFirmware(new Uint8Array(bytes), patch, s => status(s + '…'));
     built = {image, version: release.version, name: `GP-50_V1.1.0_mod_${release.version}.bin`};
     $('save').disabled = false;
     status(`Ready: ${release.version}, verified against the reviewed build (SHA-256 ${patch.image_sha256.slice(0, 12)}…).`, 'ok');
   } catch (e) {
     status(e.message, 'bad');
+  } finally {
+    $('release').disabled = $('drop').disabled = false;
   }
 }
 $('release').onchange = showNotes;
 $('drop').onclick = () => $('file').click();
-$('file').onchange = () => $('file').files[0] && build($('file').files[0]);
-$('drop').ondragover = e => { e.preventDefault(); $('drop').classList.add('over'); };
+$('file').onchange = () => {
+  const file = $('file').files[0];
+  $('file').value = '';
+  if (file) build(file);
+};
+$('drop').ondragover = e => { e.preventDefault(); if (!$('drop').disabled) $('drop').classList.add('over'); };
 $('drop').ondragleave = () => $('drop').classList.remove('over');
 $('drop').ondrop = e => { e.preventDefault(); $('drop').classList.remove('over'); e.dataTransfer.files[0] && build(e.dataTransfer.files[0]); };
 $('save').onclick = () => {

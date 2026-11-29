@@ -1,6 +1,8 @@
 // Uploader page: UI only. Every pedal operation goes through the API in ../gp50 (Pedal, describeRecord), so a different
 // page can reuse the same calls.
-import { Pedal, connectWebMidi, Catalog, describeRecord, RECORD_LEN } from '../gp50/index.mjs';
+import { Pedal, connectWebMidi } from '../gp50/pedal.mjs';
+import { Catalog } from '../gp50/params.mjs';
+import { describeRecord, RECORD_LEN } from '../gp50/records.mjs';
 
 const $ = (id) => document.getElementById(id);
 let pedal = null, table = null, record = null;

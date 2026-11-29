@@ -1,10 +1,10 @@
-import { Pedal, connectWebMidi, Catalog, describeRecord, isBinary, syncSwitchOf } from '../gp50/index.mjs';
+import { Pedal, connectWebMidi, DST_CAPTURE_ID } from '../gp50/pedal.mjs';
+import { Catalog, isBinary, syncSwitchOf } from '../gp50/params.mjs';
+import { describeRecord } from '../gp50/records.mjs';
 import { FootswitchPedal, FOOTSWITCH_AB_FEATURE_BIT } from '../gp50/footswitch_ab.mjs';
 import { BLOCKS } from '../gp50/messages.mjs';
 import { PRST, stateOfPreset, validatePreset } from '../gp50/presets.mjs';
-import { DST_CAPTURE_ID } from '../gp50/pedal.mjs';
 import { EditorSession, chainUnits, moveUnit } from './session.mjs';
-import { mountLiveAudio, playableState } from '../audio/live.mjs';
 
 const $ = (id) => document.getElementById(id);
 const query = new URLSearchParams(location.search);
@@ -14,7 +14,10 @@ const collectionKey = 'peppercorn.capture-collection.v1';
 let bundledCaptures = [], localCaptures = [];
 const slotFormats = new Map();
 $('demo-link').hidden = demo;
-const stockCatalog = await Catalog.load();
+const [stockCatalog, liveAudioModule] = await Promise.all([
+  Catalog.load(),
+  demo ? import('../audio/live.mjs') : null,
+]);
 const manifest = demo ? await fetch(new URL('../audio/effects.json', import.meta.url)).then(r => r.json()) : null;
 const previewEffects = manifest ? (await Catalog.load(new URL('../audio/catalog.json', import.meta.url)))
   .effects.filter(effect => manifest.effects.some(e => e.group === effect.group && e.id === effect.id)) : [];
@@ -22,7 +25,7 @@ const catalog = manifest ? new Catalog({...stockCatalog.doc, effects:[
   ...stockCatalog.effects, ...previewEffects.filter(effect => !stockCatalog.find(effect.group,effect.id))
 ]}) : stockCatalog;
 const demoRecords = new Map();
-const liveAudio = demo ? mountLiveAudio($('live-audio')) : null;
+const liveAudio = liveAudioModule?.mountLiveAudio($('live-audio'));
 let audioSlot;
 if (demo) {
   $('live-audio').hidden = false;
@@ -348,7 +351,7 @@ function render() {
   if (!session?.imported) $('import-info').textContent = '';
   if(session?.state) { $('slot-number').textContent=session.imported?'FILE':String(session.slot).padStart(2,'0'); $('patch-name').textContent=session.name(); $('dirty').textContent=session.dirty?'· EDITED':'· SYNCED'; renderChain();renderBlock(); }
   if (demo && session?.state && !session.imported) {
-    const config = playableState(session.state, demoRecords, manifest);
+    const config = liveAudioModule.playableState(session.state, demoRecords, manifest);
     const skipped = BLOCKS.filter((_,g) => session.state.enabled[g] && !config.state.enabled[g]);
     $('live-chain-status').textContent = skipped.length
       ? 'Bypassed in live audio: ' + skipped.join(', ') + '. Only supported effects and loaded captures are heard.'

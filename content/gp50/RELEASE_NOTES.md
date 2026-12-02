@@ -1,5 +1,17 @@
 # Peppercorn release notes
 
+## Website update
+
+### In the web tools
+
+- The editor is ready to connect sooner. The installer shows available firmware versions sooner, and the uploader makes fewer requests at startup.
+
+### In the LTTC trainer
+
+- Fixed WebGPU training errors that could make some captures sound less like the source NAM. WebGPU training and validation also run faster.
+- The included guitar recordings now run for 60 seconds each, up from 32 seconds. The trainer uses the extra material to better match the source NAM.
+- Start a new run to use the updated trainer. Previously exported LTTC captures still work.
+
 ## Peppercorn v0.2.0 (on-screen version A1.1.0j)
 
 ### On the pedal

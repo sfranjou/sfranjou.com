@@ -101,15 +101,21 @@ outside the published `content/` directory.
 
 ### Updating the GP-50 tools
 
-Peppercorn owns the shared editor, installer, and release notes. Its
-`RELEASE_NOTES.md` and default installer entry must agree on the version.
-Use a clean website checkout or a separate worktree.
+Peppercorn owns the shared editor, installer, and both sets of release notes.
+The website version comes from the latest heading in
+`site/WEBSITE_RELEASE_NOTES.md`. The firmware version comes from the default
+installer entry and must match `RELEASE_NOTES.md`. Each version has its own
+link on the GP-50 landing page. Use a clean website checkout or a separate
+worktree.
 
-1. Pick the latest published Peppercorn version. If the tag is only on GitHub,
-   fetch it explicitly:
+1. Pick the Peppercorn release to import. Website releases have tags such as
+   `web-v0.1.0`. Firmware releases have tags such as `v0.2.0`. Either tag
+   imports the bundle at that commit, so use a release that includes any
+   intervening updates you want to keep. If the tag is only on GitHub, fetch
+   it explicitly:
 
    ```sh
-   git -C ../Peppercorn fetch origin tag v0.2.0
+   git -C ../Peppercorn fetch origin tag web-v0.1.0
    ```
 
    For an unpublished local preview, use an exact commit from a local
@@ -119,11 +125,11 @@ Use a clean website checkout or a separate worktree.
    from the preview output:
 
    ```sh
-   scripts/sync-peppercorn.sh ../Peppercorn v0.2.0
+   scripts/sync-peppercorn.sh ../Peppercorn web-v0.1.0
    scripts/sync-peppercorn.sh --apply ../Peppercorn <commit-from-preview>
    ```
 
-3. Review the website diff. Commit the bundle, version badge and
+3. Review the website diff. Commit the bundle, version links and
    `PEPPERCORN_COMMIT` together, then use the usual website deployment.
    On the first import, check that there are no website-only editor changes
    left to port. After that, the importer stops if the website has committed
